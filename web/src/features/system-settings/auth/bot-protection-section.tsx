@@ -145,7 +145,7 @@ export function BotProtectionSection(props: BotProtectionSectionProps) {
             control={form.control}
             name='CaptchaProvider'
             render={({ field }) => (
-              <FormItem>
+              <FormItem className='lg:col-span-2'>
                 <FormLabel>{t('Human verification provider')}</FormLabel>
                 <FormDescription>
                   {t(
@@ -167,7 +167,7 @@ export function BotProtectionSection(props: BotProtectionSectionProps) {
                     value={field.value}
                     onValueChange={field.onChange}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className='w-full sm:max-w-sm'>
                       <SelectValue
                         placeholder={t('Select a verification provider')}
                       />

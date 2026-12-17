@@ -36,6 +36,7 @@ type DialogProps = React.ComponentProps<typeof DialogRoot> & {
   trigger?: React.ReactElement
   footer?: React.ReactNode
   contentHeight?: React.CSSProperties['height']
+  contentMaxHeight?: React.CSSProperties['maxHeight']
   contentClassName?: string
   headerClassName?: string
   titleClassName?: string
@@ -56,6 +57,7 @@ export function Dialog({
   trigger,
   footer,
   contentHeight = 'auto',
+  contentMaxHeight,
   contentClassName,
   headerClassName,
   titleClassName,
@@ -80,6 +82,7 @@ export function Dialog({
         style={
           {
             '--dialog-content-height': contentHeight,
+            '--dialog-content-max-height': contentMaxHeight ?? 'none',
           } as React.CSSProperties
         }
       >
@@ -97,7 +100,7 @@ export function Dialog({
         <div
           className={cn(
             '-mx-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain',
-            'h-[var(--dialog-content-height)]'
+            'h-[var(--dialog-content-height)] max-h-[var(--dialog-content-max-height)]'
           )}
         >
           <div

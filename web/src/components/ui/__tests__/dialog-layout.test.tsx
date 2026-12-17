@@ -65,6 +65,28 @@ describe('dialog viewport layout', () => {
     expect(onConfirm).toHaveBeenCalledOnce()
   })
 
+  test('contentMaxHeight caps the body without forcing a fixed height', () => {
+    render(
+      <Dialog open title='Log Details' contentMaxHeight='min(72dvh, 720px)'>
+        <p>Short details</p>
+      </Dialog>
+    )
+    const body =
+      screen.getByText('Short details').parentElement?.parentElement
+    expect(body).toHaveClass(
+      'h-[var(--dialog-content-height)]',
+      'max-h-[var(--dialog-content-max-height)]',
+      'overflow-y-auto'
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Log Details' })
+    expect(dialog.style.getPropertyValue('--dialog-content-height')).toBe(
+      'auto'
+    )
+    expect(dialog.style.getPropertyValue('--dialog-content-max-height')).toBe(
+      'min(72dvh, 720px)'
+    )
+  })
+
   test('unwrapped dialogs bound and scroll long content within the visible viewport', () => {
     render(
       <DialogRoot open>
