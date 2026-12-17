@@ -94,6 +94,9 @@ export function UserAuthForm({
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
+    captchaProvider,
+    geetestCaptchaId,
+    tencentCaptchaAppId,
     turnstileToken,
     turnstileWidgetKey,
     turnstileReady,
@@ -296,6 +299,9 @@ export function UserAuthForm({
         {isTurnstileEnabled && (
           <TurnstileGate
             className='mb-6'
+            provider={captchaProvider}
+            geetestCaptchaId={geetestCaptchaId}
+            tencentCaptchaAppId={tencentCaptchaAppId}
             siteKey={turnstileSiteKey}
             action='login'
             widgetKey={turnstileWidgetKey}

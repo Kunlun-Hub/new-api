@@ -56,6 +56,9 @@ export function ResetPasswordConfirm({
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
+    captchaProvider,
+    geetestCaptchaId,
+    tencentCaptchaAppId,
     turnstileToken,
     turnstileWidgetKey,
     turnstileReady,
@@ -197,6 +200,9 @@ export function ResetPasswordConfirm({
 
           {!newPassword && isTurnstileEnabled && (
             <TurnstileGate
+              provider={captchaProvider}
+              geetestCaptchaId={geetestCaptchaId}
+              tencentCaptchaAppId={tencentCaptchaAppId}
               siteKey={turnstileSiteKey}
               action='password_reset'
               widgetKey={turnstileWidgetKey}

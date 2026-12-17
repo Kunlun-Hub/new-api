@@ -169,9 +169,7 @@ export async function sendEmailVerification(
 ): Promise<ApiResponse> {
   const params = new URLSearchParams({ email })
   const res = await api.get(`/api/verification?${params}`, {
-    headers: turnstileToken
-      ? { 'X-Turnstile-Token': turnstileToken }
-      : undefined,
+    headers: turnstileToken ? { 'X-Captcha-Token': turnstileToken } : undefined,
   })
   return res.data
 }
@@ -341,9 +339,7 @@ export async function performCheckin(
   turnstileToken?: string
 ): Promise<ApiResponse<CheckinResponse>> {
   const res = await api.post('/api/user/checkin', undefined, {
-    headers: turnstileToken
-      ? { 'X-Turnstile-Token': turnstileToken }
-      : undefined,
+    headers: turnstileToken ? { 'X-Captcha-Token': turnstileToken } : undefined,
   })
   return res.data
 }

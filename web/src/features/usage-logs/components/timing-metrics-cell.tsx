@@ -33,7 +33,11 @@ import {
 import { formatUseTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { getFirstResponseTimeColor, getResponseTimeColor } from '../lib/format'
+import {
+  getFirstResponseTimeColor,
+  getResponseTimeColor,
+  outputTokensPerSecond,
+} from '../lib/format'
 import type { LogOtherData } from '../types'
 
 /**
@@ -56,6 +60,8 @@ interface TimingMetricsCellProps {
   frtMs?: number
   isStream: boolean
   className?: string
+  /** Hide the TPS row when the caller already shows throughput elsewhere. */
+  showTps?: boolean
   /**
    * `bar` (default) draws a full-height color segment beside the labels,
    * matching the dense desktop table. `dot` swaps that segment for small
@@ -128,6 +134,15 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
   const firstTokenLabel =
     firstTokenSeconds == null ? t('N/A') : formatUseTime(firstTokenSeconds)
   const totalTimeLabel = formatUseTime(props.useTimeSec)
+  const tps =
+    props.showTps === false
+      ? null
+      : outputTokensPerSecond(
+          props.useTimeSec,
+          props.completionTokens,
+          props.frtMs,
+          props.isStream
+        )
 
   const labels = (
     <div
@@ -171,6 +186,21 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
           {totalTimeLabel}
         </span>
       </div>
+      {tps != null && (
+        <div className='flex items-baseline gap-1.5'>
+          {indicator === 'dot' && (
+            <span
+              aria-hidden
+              className={cn(
+                'size-1.5 shrink-0 rounded-full',
+                dotColorMap.neutral
+              )}
+            />
+          )}
+          <span className='text-muted-foreground shrink-0'>TPS</span>
+          <span className='tabular-nums'>{tps.toFixed(1)} t/s</span>
+        </div>
+      )}
     </div>
   )
 
@@ -219,7 +249,7 @@ export function StreamTpsCell(props: StreamTpsCellProps) {
     props.isStream && props.streamStatus && props.streamStatus.status !== 'ok'
   const tpsLabel =
     props.tokensPerSecond != null
-      ? `${Math.round(props.tokensPerSecond)} t/s`
+      ? `${props.tokensPerSecond.toFixed(1)} t/s`
       : '—'
   let streamLabel = props.isStream ? t('Stream') : t('Non-stream')
   if (props.isTask) {
@@ -264,8 +294,7 @@ export function StreamTpsCell(props: StreamTpsCellProps) {
           </TooltipProvider>
         )}
       </span>
-      {(!props.compact ||
-        (props.isStream && props.tokensPerSecond != null)) && (
+      {(!props.compact || props.tokensPerSecond != null) && (
         <span className='text-muted-foreground/60 px-0.5 tabular-nums'>
           {tpsLabel}
         </span>

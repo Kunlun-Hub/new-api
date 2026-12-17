@@ -20,6 +20,7 @@ import i18next from 'i18next'
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
+import type { CaptchaProvider } from '@/components/captcha'
 import { useStatus } from '@/hooks/use-status'
 
 /**
@@ -30,10 +31,17 @@ export function useTurnstile() {
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
 
-  const isTurnstileEnabled = !!(
-    status?.turnstile_check && status?.turnstile_site_key
-  )
+  const captchaProvider = (status?.captcha_provider ||
+    (status?.turnstile_check ? 'turnstile' : 'off')) as CaptchaProvider
+  const geetestCaptchaId = status?.geetest_captcha_id || ''
+  const tencentCaptchaAppId = status?.tencent_captcha_app_id || ''
   const turnstileSiteKey = status?.turnstile_site_key || ''
+  const isCaptchaEnabled =
+    captchaProvider === 'image' ||
+    (captchaProvider === 'turnstile' && !!turnstileSiteKey) ||
+    (captchaProvider === 'geetest' && !!geetestCaptchaId) ||
+    (captchaProvider === 'tencent' && !!tencentCaptchaAppId)
+  const isTurnstileEnabled = isCaptchaEnabled
   const turnstileReady =
     !loading && (!isTurnstileEnabled || Boolean(turnstileToken))
 
@@ -56,6 +64,10 @@ export function useTurnstile() {
   }
 
   return {
+    captchaProvider,
+    isCaptchaEnabled,
+    geetestCaptchaId,
+    tencentCaptchaAppId,
     isTurnstileEnabled,
     turnstileSiteKey,
     turnstileToken,

@@ -19,10 +19,13 @@ For commercial licensing, please contact support@quantumnous.com
 import { ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Turnstile } from '@/components/turnstile'
+import { CaptchaWidget, type CaptchaProvider } from '@/components/captcha'
 import { cn } from '@/lib/utils'
 
 type TurnstileGateProps = {
+  provider?: CaptchaProvider
+  geetestCaptchaId?: string
+  tencentCaptchaAppId?: string
   siteKey: string
   action: string
   widgetKey: number
@@ -33,6 +36,9 @@ type TurnstileGateProps = {
 }
 
 export function TurnstileGate({
+  provider = 'turnstile',
+  geetestCaptchaId,
+  tencentCaptchaAppId,
   siteKey,
   action,
   widgetKey,
@@ -76,8 +82,11 @@ export function TurnstileGate({
         </div>
       </div>
       <div className='flex min-h-[65px] justify-center'>
-        <Turnstile
+        <CaptchaWidget
           key={widgetKey}
+          provider={provider}
+          geetestCaptchaId={geetestCaptchaId}
+          tencentCaptchaAppId={tencentCaptchaAppId}
           siteKey={siteKey}
           action={action}
           onVerify={onVerify}

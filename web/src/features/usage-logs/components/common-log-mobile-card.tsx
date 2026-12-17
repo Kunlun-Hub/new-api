@@ -32,7 +32,13 @@ import dayjs from '@/lib/dayjs'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
 
 import type { UsageLog } from '../data/schema'
-import { formatModelName, logTokenName, parseLogOther } from '../lib/format'
+import {
+  formatModelName,
+  getReasoningEffortVariant,
+  logTokenName,
+  outputTokensPerSecond,
+  parseLogOther,
+} from '../lib/format'
 import {
   getLogTypeConfig,
   isDisplayableLogType,
@@ -133,6 +139,10 @@ export function CommonLogMobileCard<TData>(props: {
       (other?.cache_creation_tokens_1h || 0) ||
     other?.cache_creation_tokens ||
     0
+  const reasoningEffort = other?.reasoning_effort?.trim()
+  const showEffort =
+    timing && props.cells.has('reasoning_effort') && !!reasoningEffort
+  const showIp = props.cells.has('ip') && !!log.ip?.trim()
   const showTokens =
     displayable &&
     props.cells.has('prompt_tokens') &&
@@ -193,11 +203,12 @@ export function CommonLogMobileCard<TData>(props: {
               isStream={log.is_stream}
               isTask={other?.is_task === true}
               isSyncTask={other?.task_sync === true}
-              tokensPerSecond={
-                log.use_time > 0 && log.completion_tokens > 0
-                  ? log.completion_tokens / log.use_time
-                  : null
-              }
+              tokensPerSecond={outputTokensPerSecond(
+                log.use_time,
+                log.completion_tokens,
+                other?.frt,
+                log.is_stream
+              )}
               streamStatus={other?.stream_status}
             />
             <TimingMetricsCell
@@ -205,6 +216,7 @@ export function CommonLogMobileCard<TData>(props: {
               completionTokens={log.completion_tokens}
               frtMs={other?.frt}
               isStream={log.is_stream}
+              showTps={false}
               indicator='dot'
               compact
               className='min-h-6 max-w-full min-w-0 items-center justify-end [&>div]:justify-end'
@@ -281,6 +293,29 @@ export function CommonLogMobileCard<TData>(props: {
                 {t('Group Ratio')}: {groupRatio}×
               </div>
             )}
+        </div>
+      )}
+      {(showEffort || showIp) && (
+        <div className='text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs [overflow-wrap:anywhere]'>
+          {showEffort && (
+            <span className='flex items-center gap-1.5'>
+              {t('Reasoning Effort')}
+              <StatusBadge
+                label={reasoningEffort}
+                variant={getReasoningEffortVariant(reasoningEffort)}
+                size='sm'
+                copyable={false}
+              />
+            </span>
+          )}
+          {showIp && (
+            <span className='flex items-center gap-1.5'>
+              {t('IP')}
+              <span className='text-foreground font-mono tabular-nums'>
+                {context.sensitiveVisible ? log.ip.trim() : '••••'}
+              </span>
+            </span>
+          )}
         </div>
       )}
       {showTokens && (

@@ -42,7 +42,7 @@ test('sends the Turnstile token when starting a login OAuth flow', async () => {
     '/api/oauth/state',
     expect.objectContaining({ provider: 'github', intent: 'login' }),
     expect.objectContaining({
-      headers: { 'X-Turnstile-Token': 'turnstile-login' },
+      headers: { 'X-Captcha-Token': 'turnstile-login' },
     })
   )
 })
@@ -60,7 +60,7 @@ test('sends the Turnstile token when confirming a password reset', async () => {
     '/api/user/reset',
     { email: 'user@example.com', token: 'reset-token' },
     expect.objectContaining({
-      headers: { 'X-Turnstile-Token': 'turnstile-reset' },
+      headers: { 'X-Captcha-Token': 'turnstile-reset' },
     })
   )
 })

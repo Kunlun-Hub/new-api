@@ -95,7 +95,8 @@ func GetOptions(c *gin.Context) {
 			strings.HasSuffix(k, "Key") ||
 			strings.HasSuffix(k, "secret") ||
 			strings.HasSuffix(k, "api_key") ||
-			strings.HasSuffix(k, "private_key")
+			strings.HasSuffix(k, "private_key") ||
+			strings.HasSuffix(k, "SecretId")
 		if isSensitiveKey {
 			continue
 		}
@@ -262,8 +263,34 @@ func UpdateOption(c *gin.Context) {
 			return
 		}
 	case "TurnstileCheckEnabled":
-		if option.Value == "true" && (strings.TrimSpace(common.TurnstileSiteKey) == "" || strings.TrimSpace(common.TurnstileSecretKey) == "") {
+		if option.Value == "true" && (common.CaptchaOption("CaptchaProvider") == "" ||
+			common.EffectiveCaptchaProvider() == common.CaptchaProviderTurnstile) &&
+			(strings.TrimSpace(common.TurnstileSiteKey) == "" || strings.TrimSpace(common.TurnstileSecretKey) == "") {
 			common.ApiErrorT(c, "Cannot enable Turnstile verification. Enter the Turnstile settings first.")
+			return
+		}
+	case "CaptchaProvider":
+		provider := strings.ToLower(strings.TrimSpace(option.Value.(string)))
+		option.Value = provider
+		switch provider {
+		case common.CaptchaProviderOff, common.CaptchaProviderImage:
+		case common.CaptchaProviderTurnstile:
+			if strings.TrimSpace(common.TurnstileSiteKey) == "" || strings.TrimSpace(common.TurnstileSecretKey) == "" {
+				common.ApiErrorT(c, "Cannot enable Turnstile verification. Enter the Turnstile settings first.")
+				return
+			}
+		case common.CaptchaProviderGeetest:
+			if common.CaptchaOption("GeetestCaptchaId") == "" || common.CaptchaOption("GeetestCaptchaKey") == "" {
+				common.ApiErrorT(c, "Cannot enable GeeTest verification. Enter the GeeTest settings first.")
+				return
+			}
+		case common.CaptchaProviderTencent:
+			if common.CaptchaOption("TencentCaptchaAppId") == "" || common.CaptchaOption("TencentCaptchaAppSecretKey") == "" {
+				common.ApiErrorT(c, "Cannot enable Tencent Cloud captcha. Enter the Tencent Cloud captcha settings first.")
+				return
+			}
+		default:
+			common.ApiErrorT(c, "Invalid captcha provider")
 			return
 		}
 	case "TelegramOAuthEnabled":

@@ -58,6 +58,9 @@ export function ForgotPasswordForm({
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
+    captchaProvider,
+    geetestCaptchaId,
+    tencentCaptchaAppId,
     turnstileToken,
     turnstileWidgetKey,
     turnstileReady,
@@ -155,6 +158,9 @@ export function ForgotPasswordForm({
 
           {isTurnstileEnabled && (
             <TurnstileGate
+              provider={captchaProvider}
+              geetestCaptchaId={geetestCaptchaId}
+              tencentCaptchaAppId={tencentCaptchaAppId}
               siteKey={turnstileSiteKey}
               action='password_reset'
               widgetKey={turnstileWidgetKey}

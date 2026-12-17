@@ -196,9 +196,16 @@ export type AuthSettings = {
   WeChatServerAddress: string
   WeChatServerToken: string
   WeChatAccountQRCodeImageURL: string
+  CaptchaProvider: string
   TurnstileCheckEnabled: boolean
   TurnstileSiteKey: string
   TurnstileSecretKey: string
+  GeetestCaptchaId: string
+  GeetestCaptchaKey: string
+  TencentCaptchaAppId: string
+  TencentCaptchaAppSecretKey: string
+  TencentCloudSecretId: string
+  TencentCloudSecretKey: string
   'passkey.enabled': boolean
   'passkey.rp_display_name': string
   'passkey.rp_id': string
@@ -421,6 +428,7 @@ export type OperationsSettings = {
   WorkerValidKey: string
   WorkerAllowHttpImageRequestEnabled: boolean
   LogConsumeEnabled: boolean
+  'log_setting.record_ip': boolean
   'log_setting.user_export_enabled': boolean
   'log_setting.max_range_days': number
   'system_task_setting.retention_days': number

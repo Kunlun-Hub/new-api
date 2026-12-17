@@ -7,10 +7,16 @@ import (
 	"github.com/QuantumNous/new-api/setting/config"
 )
 
-const LogMaxRangeDaysOptionKey = "log_setting.max_range_days"
+const (
+	LogMaxRangeDaysOptionKey = "log_setting.max_range_days"
+	LogRecordIPOptionKey     = "log_setting.record_ip"
+)
 
 // LogSetting limits how far regular users can reach into usage logs.
 type LogSetting struct {
+	// RecordIP records the client IP address on usage and error logs.
+	// It is an administrator switch: users cannot opt out individually.
+	RecordIP bool `json:"record_ip"`
 	// UserExportEnabled lets regular users export their own usage logs.
 	// Administrators can always export.
 	UserExportEnabled bool `json:"user_export_enabled"`
@@ -20,6 +26,7 @@ type LogSetting struct {
 }
 
 var logSetting = LogSetting{
+	RecordIP:          true,
 	UserExportEnabled: true,
 	MaxRangeDays:      365,
 }

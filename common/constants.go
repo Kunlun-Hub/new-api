@@ -2,6 +2,7 @@ package common
 
 import (
 	"crypto/tls"
+	"strings"
 	//"os"
 	//"strconv"
 	"sync"
@@ -124,6 +125,72 @@ var WeChatAccountQRCodeImageURL = ""
 
 var TurnstileSiteKey = ""
 var TurnstileSecretKey = ""
+
+// Human-verification (captcha) providers. The selected provider and the
+// per-provider keys live in OptionMap (persisted through the generic option
+// store) under these keys:
+//
+//	CaptchaProvider            off | image | geetest | turnstile | tencent
+//	GeetestCaptchaId           public captcha_id
+//	GeetestCaptchaKey          private captcha_key (hidden by GetOptions)
+//	TencentCaptchaAppId        public CaptchaAppId
+//	TencentCaptchaAppSecretKey private AppSecretKey (hidden by GetOptions)
+//	TencentCloudSecretId       optional cloud API SecretId for TC3 signing
+//	TencentCloudSecretKey      optional cloud API SecretKey (hidden)
+//
+// Legacy installs only have TurnstileCheckEnabled + Turnstile keys; when no
+// provider was ever saved, an enabled Turnstile switch implies "turnstile".
+const (
+	CaptchaProviderOff       = "off"
+	CaptchaProviderImage     = "image"
+	CaptchaProviderGeetest   = "geetest"
+	CaptchaProviderTurnstile = "turnstile"
+	CaptchaProviderTencent   = "tencent"
+)
+
+// CaptchaOption returns a captcha-related option value.
+func CaptchaOption(key string) string {
+	OptionMapRWMutex.RLock()
+	defer OptionMapRWMutex.RUnlock()
+	return CaptchaOptionLocked(key)
+}
+
+// CaptchaOptionLocked is CaptchaOption for callers already holding
+// OptionMapRWMutex (read or write).
+func CaptchaOptionLocked(key string) string {
+	if OptionMap == nil {
+		return ""
+	}
+	return strings.TrimSpace(OptionMap[key])
+}
+
+// EffectiveCaptchaProvider resolves the active provider, applying the legacy
+// Turnstile fallback. Unknown saved values are returned as-is so the
+// middleware can fail closed instead of silently disabling verification.
+func EffectiveCaptchaProvider() string {
+	OptionMapRWMutex.RLock()
+	defer OptionMapRWMutex.RUnlock()
+	return EffectiveCaptchaProviderLocked()
+}
+
+// EffectiveCaptchaProviderLocked is EffectiveCaptchaProvider for callers
+// already holding OptionMapRWMutex.
+func EffectiveCaptchaProviderLocked() string {
+	provider := strings.ToLower(CaptchaOptionLocked("CaptchaProvider"))
+	if provider == "" {
+		if TurnstileCheckEnabled {
+			return CaptchaProviderTurnstile
+		}
+		return CaptchaProviderOff
+	}
+	return provider
+}
+
+// CaptchaEnabled reports whether any human verification is active.
+func CaptchaEnabled() bool {
+	provider := EffectiveCaptchaProvider()
+	return provider != "" && provider != CaptchaProviderOff
+}
 
 var TelegramBotToken = ""
 var TelegramBotName = ""

@@ -44,7 +44,7 @@ import type {
 
 function turnstileHeaders(turnstile?: string) {
   const token = turnstile?.trim()
-  return token ? { 'X-Turnstile-Token': token } : undefined
+  return token ? { 'X-Captcha-Token': token } : undefined
 }
 
 // ============================================================================

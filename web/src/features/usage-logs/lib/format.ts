@@ -174,6 +174,27 @@ export function parseLogOther(other: string): LogOtherData | null {
   }
 }
 
+/**
+ * Output throughput in tokens per second. Streaming requests generate tokens
+ * only after the first token arrives, so the generation window excludes the
+ * first-response time; when that window is too short to be meaningful
+ * (< 0.5s, e.g. a buffered or near-instant reply) it falls back to the total
+ * duration. Non-streaming requests always use the total duration.
+ */
+export function outputTokensPerSecond(
+  useTimeSec: number,
+  completionTokens: number,
+  frtMs: number | undefined,
+  isStream: boolean
+): number | null {
+  if (useTimeSec <= 0 || completionTokens <= 0) return null
+  if (isStream && frtMs != null && frtMs > 0) {
+    const generationSec = useTimeSec - frtMs / 1000
+    if (generationSec >= 0.5) return completionTokens / generationSec
+  }
+  return completionTokens / useTimeSec
+}
+
 export function getReasoningEffortVariant(
   effort: string | undefined
 ): StatusBadgeProps['variant'] {

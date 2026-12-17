@@ -111,9 +111,22 @@ const AUTH_SECTIONS = [
     build: (settings: AuthSettings) => (
       <BotProtectionSection
         defaultValues={{
+          CaptchaProvider: (settings.CaptchaProvider ||
+            (settings.TurnstileCheckEnabled ? 'turnstile' : 'off')) as
+            | 'off'
+            | 'image'
+            | 'geetest'
+            | 'turnstile'
+            | 'tencent',
           TurnstileCheckEnabled: settings.TurnstileCheckEnabled,
           TurnstileSiteKey: settings.TurnstileSiteKey,
           TurnstileSecretKey: settings.TurnstileSecretKey,
+          GeetestCaptchaId: settings.GeetestCaptchaId,
+          GeetestCaptchaKey: settings.GeetestCaptchaKey,
+          TencentCaptchaAppId: settings.TencentCaptchaAppId,
+          TencentCaptchaAppSecretKey: settings.TencentCaptchaAppSecretKey,
+          TencentCloudSecretId: settings.TencentCloudSecretId,
+          TencentCloudSecretKey: settings.TencentCloudSecretKey,
         }}
       />
     ),

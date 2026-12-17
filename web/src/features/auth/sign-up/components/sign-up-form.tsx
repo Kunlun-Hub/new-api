@@ -74,6 +74,9 @@ export function SignUpForm({
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
+    captchaProvider,
+    geetestCaptchaId,
+    tencentCaptchaAppId,
     turnstileToken,
     turnstileWidgetKey,
     turnstileReady,
@@ -284,6 +287,9 @@ export function SignUpForm({
         {isTurnstileEnabled && (
           <TurnstileGate
             className='mb-8'
+            provider={captchaProvider}
+            geetestCaptchaId={geetestCaptchaId}
+            tencentCaptchaAppId={tencentCaptchaAppId}
             siteKey={turnstileSiteKey}
             action='register'
             widgetKey={turnstileWidgetKey}

@@ -38,9 +38,16 @@ import type { UpdateOptionRequest } from '../../types'
 import { BotProtectionSection } from '../bot-protection-section'
 
 const defaults = {
+  CaptchaProvider: 'off' as const,
   TurnstileCheckEnabled: false,
   TurnstileSiteKey: '',
   TurnstileSecretKey: '',
+  GeetestCaptchaId: '',
+  GeetestCaptchaKey: '',
+  TencentCaptchaAppId: '',
+  TencentCaptchaAppSecretKey: '',
+  TencentCloudSecretId: '',
+  TencentCloudSecretKey: '',
 }
 
 let testI18n: i18n
@@ -85,7 +92,7 @@ beforeEach(async () => {
 })
 
 describe('Bot Protection settings saves', () => {
-  it('saves both keys before enabling Turnstile in one save', async () => {
+  it('saves both keys before selecting the Turnstile provider in one save', async () => {
     const savedOptions: Record<string, string | number | boolean> = {}
     const put = vi.spyOn(api, 'put').mockImplementation(async (_url, body) => {
       const request = body as UpdateOptionRequest
@@ -94,25 +101,32 @@ describe('Bot Protection settings saves', () => {
     })
     const user = userEvent.setup()
     await renderSettings()
+    await user.click(
+      screen.getByRole('combobox', { name: 'Human verification provider' })
+    )
+    await user.click(
+      await screen.findByRole('option', { name: 'Cloudflare Turnstile' })
+    )
     await user.type(
       screen.getByRole('textbox', { name: 'Site Key' }),
       'site-key'
     )
     await user.type(screen.getByLabelText('Secret Key'), 'secret-key')
-    await user.click(screen.getByRole('switch', { name: 'Enable Turnstile' }))
     await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-    await waitFor(() => expect(put).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(4))
     expect(
       put.mock.calls.map(([, body]) => (body as UpdateOptionRequest).key)
     ).toEqual([
       'TurnstileSiteKey',
       'TurnstileSecretKey',
+      'CaptchaProvider',
       'TurnstileCheckEnabled',
     ])
     expect(savedOptions).toEqual({
       TurnstileSiteKey: 'site-key',
       TurnstileSecretKey: 'secret-key',
+      CaptchaProvider: 'turnstile',
       TurnstileCheckEnabled: true,
     })
   })

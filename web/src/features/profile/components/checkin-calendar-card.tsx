@@ -29,8 +29,8 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { CaptchaWidget, type CaptchaProvider } from '@/components/captcha'
 import { Dialog } from '@/components/dialog'
-import { Turnstile } from '@/components/turnstile'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { IconBadge } from '@/components/ui/icon-badge'
@@ -41,6 +41,7 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from '@/components/ui/tooltip'
+import { useStatus } from '@/hooks/use-status'
 import { formatQuotaWithCurrency } from '@/lib/currency'
 import dayjs from '@/lib/dayjs'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -62,6 +63,11 @@ export function CheckinCalendarCard({
   turnstileSiteKey,
 }: CheckinCalendarCardProps) {
   const { t } = useTranslation()
+  const { status } = useStatus()
+  const captchaProvider = (status?.captcha_provider ||
+    (turnstileEnabled ? 'turnstile' : 'off')) as CaptchaProvider
+  const captchaEnabled = captchaProvider !== 'off'
+  const [captchaToken, setCaptchaToken] = useState('')
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -133,11 +139,11 @@ export function CheckinCalendarCard({
 
   const shouldTriggerTurnstile = useCallback(
     (message?: string) => {
-      if (!turnstileEnabled) return false
+      if (!captchaEnabled) return false
       if (typeof message !== 'string') return true
-      return message.includes('Turnstile')
+      return message.includes('Turnstile') || message.includes('Captcha')
     },
-    [turnstileEnabled]
+    [captchaEnabled]
   )
 
   const doCheckin = useCallback(
@@ -156,7 +162,7 @@ export function CheckinCalendarCard({
           setTurnstileModalVisible(false)
         } else {
           if (!token && shouldTriggerTurnstile(res.message)) {
-            if (!turnstileSiteKey) {
+            if (captchaProvider === 'turnstile' && !turnstileSiteKey) {
               toast.error(t('Turnstile is enabled but site key is empty.'))
               return
             }
@@ -171,7 +177,7 @@ export function CheckinCalendarCard({
         setCheckinLoading(false)
       }
     },
-    [refetch, shouldTriggerTurnstile, t, turnstileSiteKey]
+    [captchaProvider, refetch, shouldTriggerTurnstile, t, turnstileSiteKey]
   )
 
   const handlePrevMonth = () => {
@@ -269,18 +275,36 @@ export function CheckinCalendarCard({
         <div className='text-muted-foreground text-sm'>
           {t('Please complete the security check to continue.')}
         </div>
-        <div className='flex justify-center py-4'>
-          <Turnstile
+        <div className='flex flex-col items-center gap-3 py-4'>
+          <CaptchaWidget
             key={turnstileWidgetKey}
+            provider={captchaProvider}
+            geetestCaptchaId={status?.geetest_captcha_id || ''}
+            tencentCaptchaAppId={status?.tencent_captcha_app_id || ''}
             siteKey={turnstileSiteKey}
             action='checkin'
             onVerify={(token) => {
-              doCheckin(token)
+              if (captchaProvider === 'turnstile') {
+                doCheckin(token)
+              } else {
+                setCaptchaToken(token)
+              }
             }}
             onExpire={() => {
-              setTurnstileWidgetKey((v) => v + 1)
+              setCaptchaToken('')
+              if (captchaProvider === 'turnstile') {
+                setTurnstileWidgetKey((v) => v + 1)
+              }
             }}
           />
+          {captchaProvider !== 'turnstile' && (
+            <Button
+              onClick={() => doCheckin(captchaToken)}
+              disabled={!captchaToken || checkinLoading}
+            >
+              {t('Check in now')}
+            </Button>
+          )}
         </div>
       </Dialog>
 

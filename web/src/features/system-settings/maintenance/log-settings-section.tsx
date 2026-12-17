@@ -51,6 +51,7 @@ import { ServerLogFiles } from './server-log-files'
 const logSettingsSchema = z.object({
   LogConsumeEnabled: z.boolean(),
   log_setting: z.object({
+    record_ip: z.boolean(),
     user_export_enabled: z.boolean(),
     max_range_days: z.number().int().min(1),
   }),
@@ -64,6 +65,7 @@ type LogSettingsFormValues = z.infer<typeof logSettingsSchema>
 type LogSettingsSectionProps = {
   defaultValues: {
     LogConsumeEnabled: boolean
+    'log_setting.record_ip': boolean
     'log_setting.user_export_enabled': boolean
     'log_setting.max_range_days': number
     'system_task_setting.retention_days': number
@@ -80,6 +82,7 @@ export function LogSettingsSection(props: LogSettingsSectionProps) {
     () => ({
       LogConsumeEnabled: props.defaultValues.LogConsumeEnabled,
       log_setting: {
+        record_ip: props.defaultValues['log_setting.record_ip'],
         user_export_enabled:
           props.defaultValues['log_setting.user_export_enabled'],
         max_range_days: props.defaultValues['log_setting.max_range_days'],
@@ -103,6 +106,7 @@ export function LogSettingsSection(props: LogSettingsSectionProps) {
   const onSubmit = async (values: LogSettingsFormValues) => {
     const changes = [
       ['LogConsumeEnabled', values.LogConsumeEnabled],
+      ['log_setting.record_ip', values.log_setting.record_ip],
       [
         'log_setting.user_export_enabled',
         values.log_setting.user_export_enabled,
@@ -147,6 +151,27 @@ export function LogSettingsSection(props: LogSettingsSectionProps) {
                       {t(
                         'Track per-request consumption to power usage analytics. Keeping this on increases database writes.'
                       )}
+                    </FormDescription>
+                  </SettingsSwitchContent>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </SettingsSwitchItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name='log_setting.record_ip'
+              render={({ field }) => (
+                <SettingsSwitchItem>
+                  <SettingsSwitchContent>
+                    <FormLabel>{t('Record IP Address')}</FormLabel>
+                    <FormDescription>
+                      {t('Log IP address for usage and error logs')}
                     </FormDescription>
                   </SettingsSwitchContent>
                   <FormControl>

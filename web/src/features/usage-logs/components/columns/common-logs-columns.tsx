@@ -58,6 +58,7 @@ import type { UsageLog } from '../../data/schema'
 import {
   formatModelName,
   decodeBillingExprB64,
+  getReasoningEffortVariant,
   getTieredBillingSummary,
   hasAnyCacheTokens,
   parseLogOther,
@@ -725,6 +726,70 @@ export function useCommonLogsColumns(
         )
       },
       meta: { mobileTitle: true },
+    })
+    columns.push({
+      id: 'reasoning_effort',
+      header: t('Reasoning Effort'),
+      size: 100,
+      cell: ({ row }) => {
+        const log = row.original
+        if (!isTimingLogType(log.type)) return null
+
+        const effort = parseLogOther(log.other)?.reasoning_effort?.trim()
+        if (!effort) {
+          return <span className='text-muted-foreground text-xs'>-</span>
+        }
+
+        return (
+          <StatusBadge
+            label={effort}
+            variant={getReasoningEffortVariant(effort)}
+            size='sm'
+            copyable={false}
+          />
+        )
+      },
+    })
+    columns.push({
+      id: 'output_type',
+      header: t('Output Type'),
+      size: 89,
+      cell: ({ row }) => {
+        const log = row.original
+        if (!isTimingLogType(log.type)) return null
+
+        return (
+          <span
+            className={cn(
+              'text-xs font-medium whitespace-nowrap',
+              log.is_stream ? 'text-info' : 'text-muted-foreground'
+            )}
+          >
+            {log.is_stream ? t('Stream') : t('Non-stream')}
+          </span>
+        )
+      },
+    })
+    columns.push({
+      accessorKey: 'ip',
+      header: t('IP'),
+      size: 130,
+      cell: function IpCell({ row }) {
+        const { sensitiveVisible } = useUsageLogsContext()
+        const ip = row.original.ip?.trim()
+        if (!ip) {
+          return <span className='text-muted-foreground text-xs'>-</span>
+        }
+
+        return (
+          <span
+            className='font-mono text-xs tabular-nums'
+            title={sensitiveVisible ? ip : undefined}
+          >
+            {sensitiveVisible ? ip : '••••'}
+          </span>
+        )
+      },
     })
     columns.push({
       accessorKey: 'use_time',

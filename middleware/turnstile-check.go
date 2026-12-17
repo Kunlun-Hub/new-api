@@ -52,7 +52,7 @@ func TurnstileCheckForJSONIntent(action string, intent string, additionalActions
 func turnstileCheckForJSONIntent(siteverifyURL string, client *http.Client, actions []string, intent string) gin.HandlerFunc {
 	check := turnstileCheckWithActions(siteverifyURL, client, actions)
 	return func(c *gin.Context) {
-		if !common.TurnstileCheckEnabled {
+		if !common.CaptchaEnabled() {
 			c.Next()
 			return
 		}
@@ -83,20 +83,35 @@ func turnstileCheck(siteverifyURL string, client *http.Client, action string) gi
 
 func turnstileCheckWithActions(siteverifyURL string, client *http.Client, actions []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !common.TurnstileCheckEnabled {
+		provider := common.EffectiveCaptchaProvider()
+		if provider == common.CaptchaProviderOff {
 			c.Next()
 			return
 		}
 
-		token := strings.TrimSpace(c.GetHeader("X-Turnstile-Token"))
+		token := captchaTokenFromRequest(c)
 		if token == "" {
-			token = strings.TrimSpace(c.Query("turnstile"))
-		}
-		if token == "" {
-			common.ApiErrorT(c, "Turnstile token is empty")
+			common.ApiErrorT(c, "Captcha token is empty")
 			c.Abort()
 			return
 		}
+		if len(token) > captchaTokenMaxLength {
+			common.ApiErrorT(c, "Captcha verification failed, please refresh and try again!")
+			c.Abort()
+			return
+		}
+
+		if provider != common.CaptchaProviderTurnstile {
+			if err := verifyCaptchaProvider(c.Request.Context(), provider, token, c.ClientIP()); err != nil {
+				common.SysLog("Captcha verification failed (" + provider + "): " + err.Error())
+				common.ApiErrorT(c, "Captcha verification failed, please refresh and try again!")
+				c.Abort()
+				return
+			}
+			c.Next()
+			return
+		}
+
 		if len(token) > turnstileTokenMaxLength {
 			common.ApiErrorT(c, "Turnstile verification failed, please refresh and try again!")
 			c.Abort()
