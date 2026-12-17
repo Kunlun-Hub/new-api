@@ -34,6 +34,12 @@ type Adaptor interface {
 	ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.GeminiChatRequest) (any, error)
 }
 
+// ResponsesRequestFinalizer applies provider-specific rules to the effective
+// JSON request after channel parameter overrides. Passthrough bypasses this hook.
+type ResponsesRequestFinalizer interface {
+	FinalizeResponsesRequest(info *relaycommon.RelayInfo, body []byte) ([]byte, error)
+}
+
 type TaskAdaptor interface {
 	Init(info *relaycommon.RelayInfo)
 
@@ -115,8 +121,14 @@ type TaskContentRequest struct {
 	// Resolve, when set, turns the request into a two-step fetch: the host
 	// performs this request first, reads a JSON body, and then fetches the URL
 	// found at Path without credentials. It lets a plugin reach vendors whose
-	// artifact endpoint only returns a signed download URL.
+	// artifact endpoint only returns a signed download URL. Resolve and
+	// ContentPath are alternatives: a descriptor sets at most one.
 	Resolve *TaskContentResolve
+	// ContentPath, when set, locates the artifact's bytes as a base64 string
+	// in the JSON reply instead of the reply being the artifact; MimeType is
+	// then its media type.
+	ContentPath []any
+	MimeType    string
 }
 
 type TaskContentResolve struct {

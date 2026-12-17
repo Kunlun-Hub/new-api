@@ -62,8 +62,9 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { DEFAULT_TOKEN_UNIT } from '../constants'
 import { useBillingTime } from '../hooks/use-billing-time'
 import { usePricingData } from '../hooks/use-pricing-data'
-import type { ParsedTaskTier } from '../lib/billing-expr'
+import type { ParsedTaskTier, ParsedTier } from '../lib/billing-expr'
 import { formatBillingCondition } from '../lib/billing-expression/condition-display'
+import { getTierCachePricingMode } from '../lib/cache-pricing'
 import {
   formatContextLength,
   getCapabilityBadges,
@@ -87,7 +88,11 @@ import {
   isTokenBasedModel,
   replaceModelInPath,
 } from '../lib/model-helpers'
-import { withPluginPricing } from '../lib/plugin-pricing'
+import {
+  withBasePricing,
+  withOrdinaryPricing,
+  withPluginPricing,
+} from '../lib/plugin-pricing'
 import { formatFixedPrice, formatGroupPrice, formatPrice } from '../lib/price'
 import {
   evaluateTaskUsageExamples,
@@ -790,10 +795,19 @@ function getDynamicPriceFields(
   tiers: DynamicPricingTier[],
   options: DynamicPriceOptions
 ) {
+  const cachePricingMode = getTierCachePricingMode(
+    tiers.filter((tier): tier is ParsedTier => !('unitPrices' in tier)),
+    options.modelName
+  )
   return [
     ...new Map(
       tiers
-        .flatMap((tier) => getDynamicPriceEntries(tier, options))
+        .flatMap((tier) =>
+          getDynamicPriceEntries(tier, {
+            ...options,
+            cachePricingMode,
+          })
+        )
         .map((entry) => [entry.field, entry])
     ).values(),
   ]
@@ -839,6 +853,7 @@ type GroupPriceColumn =
   | 'cache'
   | 'create_cache'
   | 'create_cache_1h'
+  | 'create_cache_12h'
 
 const DYNAMIC_PRICE_FIELDS: Record<GroupPriceColumn, string> = {
   input: 'inputPrice',
@@ -846,6 +861,7 @@ const DYNAMIC_PRICE_FIELDS: Record<GroupPriceColumn, string> = {
   cache: 'cacheReadPrice',
   create_cache: 'cacheCreatePrice',
   create_cache_1h: 'cacheCreate1hPrice',
+  create_cache_12h: 'cacheCreate12hPrice',
 }
 
 function FlatGroupPricingTable(props: GroupPricingSectionProps) {
@@ -868,6 +884,7 @@ function FlatGroupPricingTable(props: GroupPricingSectionProps) {
   }
 
   const dynamicPriceOptions = (group: string) => ({
+    modelName: props.model.model_name,
     tokenUnit: props.tokenUnit,
     showRechargePrice,
     priceRate: props.priceRate,
@@ -905,7 +922,7 @@ function FlatGroupPricingTable(props: GroupPricingSectionProps) {
           : entry.formatted
       }
     }
-    if (type === 'create_cache_1h') {
+    if (type === 'create_cache_1h' || type === 'create_cache_12h') {
       return '-'
     }
     return `${formatPrice(
@@ -924,6 +941,10 @@ function FlatGroupPricingTable(props: GroupPricingSectionProps) {
   const showCacheWrite =
     props.model.create_cache_ratio != null || hasDynamicField('create_cache')
   const showCacheWrite1h = hasDynamicField('create_cache_1h')
+  const showCacheWrite12h = hasDynamicField('create_cache_12h')
+  let cacheWriteLabel = t('Cache write')
+  if (showCacheWrite1h) cacheWriteLabel = t('Cache Write (5m)')
+  else if (showCacheWrite12h) cacheWriteLabel = t('Cache Write (30m)')
 
   return (
     <Table className='[&_tbody>tr]:h-auto! [&_th]:text-xs! [&_th_*]:text-xs!'>
@@ -951,12 +972,17 @@ function FlatGroupPricingTable(props: GroupPricingSectionProps) {
           )}
           {showCacheWrite && (
             <TableHead className='text-foreground px-6 py-3 text-right font-medium'>
-              {showCacheWrite1h ? t('Cache Write (5m)') : t('Cache write')}
+              {cacheWriteLabel}
             </TableHead>
           )}
           {showCacheWrite1h && (
             <TableHead className='text-foreground px-6 py-3 text-right font-medium'>
               {t('Cache Write (1h)')}
+            </TableHead>
+          )}
+          {showCacheWrite12h && (
+            <TableHead className='text-foreground px-6 py-3 text-right font-medium'>
+              {t('Cache Write (12h)')}
             </TableHead>
           )}
         </TableRow>
@@ -994,6 +1020,11 @@ function FlatGroupPricingTable(props: GroupPricingSectionProps) {
                   {priceFor(group, 'create_cache_1h')}
                 </TableCell>
               )}
+              {showCacheWrite12h && (
+                <TableCell className='px-6 py-3 text-right font-mono font-normal!'>
+                  {priceFor(group, 'create_cache_12h')}
+                </TableCell>
+              )}
             </TableRow>
           )
         })}
@@ -1001,6 +1032,8 @@ function FlatGroupPricingTable(props: GroupPricingSectionProps) {
     </Table>
   )
 }
+// Plugin keys cannot start with an underscore, so this tab value is free.
+const ORDINARY_PRICING_TAB = '__model__'
 
 function GroupPricingSection(props: GroupPricingSectionProps) {
   const { t } = useTranslation()
@@ -1013,13 +1046,22 @@ function GroupPricingSection(props: GroupPricingSectionProps) {
     }
     return <ProviderGroupPricingSection {...props} hideTitle />
   }
+  const ordinary = props.model.ordinary_pricing
   return (
     <section className='px-6 py-4'>
-      <Tabs key={props.model.model_name} defaultValue={variants[0].plugin_key}>
+      <Tabs
+        key={props.model.model_name}
+        defaultValue={ordinary ? ORDINARY_PRICING_TAB : variants[0].plugin_key}
+      >
         <TabsList
           aria-label={t('Provider')}
           className='max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto'
         >
+          {ordinary && (
+            <TabsTrigger value={ORDINARY_PRICING_TAB}>
+              {t('Default price')}
+            </TabsTrigger>
+          )}
           {variants.map((variant) => (
             <TabsTrigger
               key={variant.plugin_key}
@@ -1040,6 +1082,15 @@ function GroupPricingSection(props: GroupPricingSectionProps) {
             </TabsTrigger>
           ))}
         </TabsList>
+        {ordinary && (
+          <TabsContent value={ORDINARY_PRICING_TAB}>
+            <ProviderGroupPricingSection
+              {...props}
+              model={withOrdinaryPricing(props.model)}
+              hideTitle
+            />
+          </TabsContent>
+        )}
         {variants.map((variant) => (
           <TabsContent key={variant.plugin_key} value={variant.plugin_key}>
             {variant.billing_expr || variant.billing_mode === 'ratio' ? (
@@ -1167,6 +1218,7 @@ function ProviderGroupPricingSection(
       props.model.billing_usage_examples
     )
     const priceFields = getDynamicPriceFields(dynamicTiers, {
+      modelName: props.model.model_name,
       tokenUnit: props.tokenUnit,
       showRechargePrice,
       priceRate: props.priceRate,
@@ -1180,6 +1232,7 @@ function ProviderGroupPricingSection(
         return [
           group,
           getDynamicFormattedPricesByTier(dynamicTiers, {
+            modelName: props.model.model_name,
             tokenUnit: props.tokenUnit,
             showRechargePrice,
             priceRate: props.priceRate,
@@ -1469,18 +1522,20 @@ export interface ModelDetailsContentProps {
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
   const { t } = useTranslation()
   const showRechargePrice = props.showRechargePrice ?? false
+  // The group pricing tabs list a model-level base price beside the plugin
+  // prices.
+  const baseModel = useMemo(() => withBasePricing(props.model), [props.model])
 
   const isDynamic =
-    props.model.billing_mode === 'tiered_expr' &&
-    Boolean(props.model.billing_expr)
+    baseModel.billing_mode === 'tiered_expr' && Boolean(baseModel.billing_expr)
 
-  const simpleTaskPricing = hasSimpleTaskPricing(props.model)
+  const simpleTaskPricing = hasSimpleTaskPricing(baseModel)
   const taskTiers = getTaskPricingDisplayTiers(
-    props.model.billing_expr,
-    props.model.billing_usage_schema
+    baseModel.billing_expr,
+    baseModel.billing_usage_schema
   )
   const showBasePrices =
-    !props.model.billing_usage_schema ||
+    !baseModel.billing_usage_schema ||
     simpleTaskPricing ||
     taskTiers.length === 0
 
@@ -1564,14 +1619,15 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
             )}
           </div>
           <DynamicPricingBreakdown
-            billingExpr={props.model.billing_expr}
+            modelName={baseModel.model_name}
+            billingExpr={baseModel.billing_expr}
             compact
-            detailTierTable={!props.model.billing_usage_schema}
+            detailTierTable={!baseModel.billing_usage_schema}
             groupRatioMultiplier={getConfiguredGroupRatio(
               props.groupRatio,
               selectedTierGroup
             )}
-            usageSchema={props.model.billing_usage_schema}
+            usageSchema={baseModel.billing_usage_schema}
             taskPriceOptions={{
               showRechargePrice,
               priceRate: props.priceRate,
@@ -1581,17 +1637,18 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         </section>
       )}
 
-      {showBasePrices && props.model.billing_usage_schema && (
-        <section className='border-border/50 mb-6 rounded-xl border px-6 py-4'>
-          <PriceSection
-            model={props.model}
-            priceRate={props.priceRate}
-            usdExchangeRate={props.usdExchangeRate}
-            tokenUnit={props.tokenUnit}
-            showRechargePrice={showRechargePrice}
-          />
-        </section>
-      )}
+      {showBasePrices &&
+        (baseModel.billing_usage_schema || props.model.ordinary_pricing) && (
+          <section className='border-border/50 mb-6 rounded-xl border px-6 py-4'>
+            <PriceSection
+              model={baseModel}
+              priceRate={props.priceRate}
+              usdExchangeRate={props.usdExchangeRate}
+              tokenUnit={props.tokenUnit}
+              showRechargePrice={showRechargePrice}
+            />
+          </section>
+        )}
 
       <ModelEndpointSection
         model={props.model}

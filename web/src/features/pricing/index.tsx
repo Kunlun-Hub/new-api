@@ -52,6 +52,7 @@ export function Pricing() {
     groupRatio,
     usableGroup,
     endpointMap,
+    modelOrder,
     isLoading,
     priceRate,
     usdExchangeRate,
@@ -66,6 +67,8 @@ export function Pricing() {
 
   const {
     searchInput,
+    sortBy,
+    setSortBy,
     vendorFilter,
     groupFilter,
     quotaTypeFilter,
@@ -86,7 +89,7 @@ export function Pricing() {
     availableTags,
     clearFilters,
     clearSearch,
-  } = useFilters(models || [])
+  } = useFilters(models || [], modelOrder)
 
   const handleModelClick = useCallback(
     (modelName: string) => {
@@ -263,6 +266,8 @@ export function Pricing() {
                 filteredCount={filteredModels.length}
                 totalCount={models?.length}
                 vendorLabel={vendorLabel}
+                sortBy={sortBy}
+                onSortChange={setSortBy}
                 showRechargePrice={showRechargePrice}
                 onRechargePriceChange={setShowRechargePrice}
                 viewMode={viewMode}

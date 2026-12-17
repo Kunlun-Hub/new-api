@@ -72,7 +72,7 @@ export function LegalConsent({
             {t('Terms of Service')}
           </a>
         )}
-        {t('and')}
+        {hasUserAgreement && hasPrivacyPolicy && t('and')}
         {hasPrivacyPolicy && (
           <a
             href='/privacy-policy'

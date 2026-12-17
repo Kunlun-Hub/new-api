@@ -20,13 +20,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
 import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 
 import { Dialog } from '@/components/dialog'
 import { PasswordInput } from '@/components/password-input'
+import { PasswordStrength } from '@/components/password-strength'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -98,6 +99,7 @@ export function SignUpForm({
       password: '',
     },
   })
+  const passwordValue = useWatch({ control: form.control, name: 'password' })
 
   const emailValue = form.watch('email')
   const emailVerificationRequired = !!status?.email_verification
@@ -353,7 +355,7 @@ export function SignUpForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('Login password')}</FormLabel>
-                <FormControl>
+                <FormControl describedBy='sign-up-password-strength'>
                   <PasswordInput
                     placeholder={t('Please enter a password, 8-128 characters')}
                     autoComplete='new-password'
@@ -361,6 +363,10 @@ export function SignUpForm({
                     {...field}
                   />
                 </FormControl>
+                <PasswordStrength
+                  id='sign-up-password-strength'
+                  value={passwordValue}
+                />
                 <FormMessage />
               </FormItem>
             )}
