@@ -255,4 +255,5 @@ relay.task_price_not_configured: Model {{.Model}} has no task price for plugin {
 relay.request_rejected: Request rejected by policy
 relay.request_plugin_failed: A request plugin failed
 relay.response_rejected: Response stopped by policy
+relay.upstream_no_output: "The upstream ended the response without returning anything"
 channel.notify_scheduled_subject: Channel "{{.Name}}" (#{{.Id}}) plugin notification
