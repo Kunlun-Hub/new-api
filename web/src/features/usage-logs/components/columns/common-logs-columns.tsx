@@ -688,7 +688,7 @@ export function useCommonLogsColumns(
       size: 89,
       cell: function LogTypeCell({ row }) {
         const log = row.original
-        const config = getLogTypeConfig(log.type)
+        const config = getLogTypeConfig(log.type, parseLogOther(log.other))
 
         return (
           <StatusBadge

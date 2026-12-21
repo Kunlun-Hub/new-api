@@ -255,4 +255,5 @@ relay.task_price_not_configured: 模型 {{.Model}} 沒有插件 {{.Plugin}} 的�
 relay.request_rejected: 請求被策略拒絕
 relay.request_plugin_failed: 請求處理插件執行失敗
 relay.response_rejected: 回覆被策略中止
+relay.upstream_no_output: "上游沒有回傳任何內容就結束了回應"
 channel.notify_scheduled_subject: 渠道「{{.Name}}」(#{{.Id}}) 外掛通知
