@@ -72,11 +72,15 @@ if (!rootElement) {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
     const apply = (name: string) => {
-      document.title = name
+      // Keep the SEO keyword suffix the server stamped into the shell.
+      // Keep in sync with web/index.html and router/web-router.go.
+      const suffix = ' - AI API 聚合中转平台，GPT/Claude/Gemini 统一接入'
+      const title = name.includes(suffix) ? name : name + suffix
+      document.title = title
       const metaTitle = document.querySelector(
         'meta[name="title"]'
       ) as HTMLMetaElement | null
-      if (metaTitle) metaTitle.setAttribute('content', name)
+      if (metaTitle) metaTitle.setAttribute('content', title)
     }
     // Cache-first
     const cached = readCachedStatus()

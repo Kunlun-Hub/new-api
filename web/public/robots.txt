@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /v1/
+Disallow: /mj/
+Disallow: /pg/
+Disallow: /console
+Disallow: /dashboard
+Disallow: /setup
+Disallow: /oauth/
+
+Sitemap: https://ai.4w.ink/sitemap.xml

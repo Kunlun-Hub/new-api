@@ -20,22 +20,36 @@ type WebAssets struct {
 	IndexPage []byte
 }
 
+// indexTitleSuffix is the keyword phrase appended to the system name in the
+// document title for search engines. Keep in sync with web/index.html and the
+// branding code in web/src/main.tsx.
+const indexTitleSuffix = " - AI API 聚合中转平台，GPT/Claude/Gemini 统一接入"
+
 var (
-	indexTitleTag  = regexp.MustCompile(`(?is)<title>.*?</title>`)
-	indexMetaTitle = regexp.MustCompile(`(?is)<meta name="title" content="[^"]*"`)
+	indexTitleTag     = regexp.MustCompile(`(?is)<title>.*?</title>`)
+	indexMetaTitle    = regexp.MustCompile(`(?is)<meta\s+name="title"\s+content="[^"]*"`)
+	indexOgTitle      = regexp.MustCompile(`(?is)<meta\s+property="og:title"\s+content="[^"]*"`)
+	indexTwitterTitle = regexp.MustCompile(`(?is)<meta\s+name="twitter:title"\s+content="[^"]*"`)
 )
 
 // renderIndexPage stamps the configured system name into the SPA shell so the
 // browser tab shows the site's own name from the first paint; otherwise a reload
-// exposes the build-time default until the bundle finishes booting.
+// exposes the build-time default until the bundle finishes booting. The SEO
+// keyword suffix rides along so crawlers that never run JS still see it.
 func renderIndexPage(page []byte, systemName string) []byte {
 	name := strings.TrimSpace(systemName)
 	if name == "" {
 		return page
 	}
-	escaped := html.EscapeString(name)
+	title := name
+	if !strings.Contains(title, indexTitleSuffix) {
+		title += indexTitleSuffix
+	}
+	escaped := html.EscapeString(title)
 	page = indexTitleTag.ReplaceAllLiteral(page, []byte("<title>"+escaped+"</title>"))
-	return indexMetaTitle.ReplaceAllLiteral(page, []byte(`<meta name="title" content="`+escaped+`"`))
+	page = indexMetaTitle.ReplaceAllLiteral(page, []byte(`<meta name="title" content="`+escaped+`"`))
+	page = indexOgTitle.ReplaceAllLiteral(page, []byte(`<meta property="og:title" content="`+escaped+`"`))
+	return indexTwitterTitle.ReplaceAllLiteral(page, []byte(`<meta name="twitter:title" content="`+escaped+`"`))
 }
 
 func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.HandlerFunc) {
